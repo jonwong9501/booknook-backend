@@ -1,10 +1,12 @@
 {
    "type": "module",
    "dependencies": {
+      "@prisma/client": "^6.19.0",
       "express": "^5.1.0"
    },
    "devDependencies": {
-      "nodemon": "^3.1.11"
+      "nodemon": "^3.1.11",
+      "prisma": "^6.19.0"
    },
    "scripts": {
       "dev": "nodemon server.js"
