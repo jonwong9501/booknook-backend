@@ -1,6 +1,6 @@
 # BookNook Backend
 
-Backend repository for BookNook using Express and PrismaORM
+Backend repository for BookNook using Express and Prisma ORM
 
 #
 
