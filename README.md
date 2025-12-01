@@ -2,6 +2,8 @@
 
 Backend repository for BookNook using Express and Prisma ORM
 
+# Developer First Time Setup
+
 ### Clone the repo
 
 `git clone https://github.com/jonwong9501/booknook-backend.git`\
