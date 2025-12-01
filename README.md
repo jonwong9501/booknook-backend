@@ -18,8 +18,8 @@ Backend repository for BookNook using Express and Prisma ORM
 (the steps below are for windows)
 Download latest postgres version here 
 https://www.postgresql.org/download/windows/ 
-> default username is `postgres`
-> create a password
+default username is `postgres`
+create a password
 once installed open a terminal
 `cd "C:\Program Files\PostgreSQL\18\bin"`
 run these commands: (replace <user> with your username)
