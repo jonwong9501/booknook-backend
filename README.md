@@ -15,17 +15,26 @@ Backend repository for BookNook using Express and Prisma ORM
 `npm install`
 
 ### Create local postgres database
-(the steps below are for windows)
-Download latest postgres version here 
+(the steps below are for windows) 
+
+Download latest postgres version here: 
+
 https://www.postgresql.org/download/windows/ 
-default username is `postgres`
-create a password
-once installed open a terminal
+
+
+- default username is `postgres`
+- create a password
+
+once installed open a terminal and run these commands
+
 `cd "C:\Program Files\PostgreSQL\18\bin"`
-run these commands: (replace <user> with your username)
+
 `.\psql.exe -U <user> -d postgres` 
+
 enter the password you made earlier
+
 `CREATE DATABASE booknook`
+
 `\q`
 
 ### .env example
