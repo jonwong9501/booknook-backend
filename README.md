@@ -29,18 +29,18 @@ once installed open a terminal and run these commands
 
 `cd "C:\Program Files\PostgreSQL\18\bin"`
 
-replace user with your postgres username
+replace '<user>' with your postgres username 
 
 `.\psql.exe -U <user> -d postgres` 
 
-enter the password you made earlier
+enter the password
 
 `CREATE DATABASE booknook`
 
 `\q`
 
 ### .env example
-create a .env file and paste the code below and replace your-username and your-password with your postgres username and password
+create a .env file and paste the code below and replace '<your-username>' and '<your-password>' with your postgres username and password
 `DATABASE_URL="postgresql://<your-username>:<your-password>@localhost:5432/booknook?schema=public`
 
 ### Generate Prisma Client
