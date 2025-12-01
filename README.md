@@ -12,6 +12,10 @@ Backend repository for BookNook using Express and Prisma ORM
 
 `npm install`
 
+### Create local postgres database
+
+start services -> `psql -U <user> -d postgres` -> `CREATE DATABASE <database-name>` -> \q
+
 ### .env example
 
 using postgresql for local development\
