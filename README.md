@@ -17,6 +17,10 @@ Backend repository for BookNook using Express and Prisma ORM
 using postgresql for local development\
 `DATABASE_URL="postgresql://<your-username>:<your-password>@localhost:5432/booknook-db?schema=public"`
 
+### Generate Prisma Client
+
+`npx prisma generate`
+
 ### Running the server
 
 `npm run dev`
