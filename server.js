@@ -9,11 +9,12 @@ dotenv.config();
 
 const app = express();
 const prisma = new PrismaClient();
+app.use(express.json());
 
 app.get("/", (req, res) => {
    res.send("first web server endpoint");
 });
-
+//Users will be able to register with an email and password
 app.post('/register', async (req, res) => {
   const { email, password } = req.body
 
@@ -32,7 +33,7 @@ app.post('/register', async (req, res) => {
   })
   res.json(user)
 })
-
+//login post function so that users who have already registered can login
 app.post('/login', async (req, res) => {
   const { email, password } = req.body
   const user = await prisma.user.findUnique({ where: { email: email } })
@@ -48,7 +49,7 @@ app.post('/login', async (req, res) => {
   })
   res.json({ token })
 })
-
+//main authentication to verify tokens
 function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization
   if (!authHeader) return res.status(401).json({ error: 'No token found' })
