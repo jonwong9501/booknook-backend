@@ -1,79 +1,138 @@
-import express from "express";
-import cors from "cors";
-import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
-import dotenv from "dotenv";
-import { PrismaClient } from "./generated/prisma/client.js";
+import express from 'express'
+import cors from 'cors'
+import bcrypt from 'bcrypt'
+import jwt from 'jsonwebtoken'
+import dotenv from 'dotenv'
+import { PrismaClient } from './generated/prisma/client.js'
 
-dotenv.config();
+dotenv.config()
 
-const app = express();
-const prisma = new PrismaClient();
-app.use(express.json());
+const app = express()
+const prisma = new PrismaClient()
+app.use(express.json())
 
-app.get("/", (req, res) => {
-   res.send("first web server endpoint");
-});
+app.get('/', (req, res) => {
+   res.send('first web server endpoint')
+})
 //Users will be able to register with an email and password
 app.post('/register', async (req, res) => {
-  const { email, password } = req.body
+   const { email, password } = req.body
 
-  const existingUser = await prisma.user.findUnique({
-    where: { email },
-  })
+   const existingUser = await prisma.user.findUnique({
+      where: { email },
+   })
 
-  if (existingUser) {
-    return res.status(400).json({ error: 'Email already registered' })
-  }
+   if (existingUser) {
+      return res.status(400).json({ error: 'Email already registered' })
+   }
 
-  const hashed = await bcrypt.hash(password, 10)
+   const hashed = await bcrypt.hash(password, 10)
 
-  const user = await prisma.user.create({
-    data: { email, password: hashed },
-  })
-  res.json(user)
+   const user = await prisma.user.create({
+      data: { email, password: hashed },
+   })
+   res.json(user)
 })
 //login post function so that users who have already registered can login
 app.post('/login', async (req, res) => {
-  const { email, password } = req.body
-  const user = await prisma.user.findUnique({ where: { email: email } })
-  if (!user) {
-    return res.status(401).json({ error: 'User not found' })
-  }
+   const { email, password } = req.body
+   const user = await prisma.user.findUnique({ where: { email: email } })
+   if (!user) {
+      return res.status(401).json({ error: 'User not found' })
+   }
 
-  const valid = await bcrypt.compare(password, user.password)
-  if (!valid) return res.status(401).json({ error: 'Invalid password' })
+   const valid = await bcrypt.compare(password, user.password)
+   if (!valid) return res.status(401).json({ error: 'Invalid password' })
 
-  const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET, {
-    expiresIn: '1h',
-  })
-  res.json({ token })
+   const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET, {
+      expiresIn: '1h',
+   })
+   res.json({ token })
 })
 //main authentication to verify tokens
 function authMiddleware(req, res, next) {
-  const authHeader = req.headers.authorization
-  if (!authHeader) return res.status(401).json({ error: 'No token found' })
+   const authHeader = req.headers.authorization
+   if (!authHeader) return res.status(401).json({ error: 'No token found' })
 
-  const token = authHeader.split(' ')[1]
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET)
-    req.user = decoded
-    console.log(req.user)
-    next()
-  } catch (error) {
-    console.log(error)
-    res.status(401).json({ error: 'Invalid token' })
-  }
+   const token = authHeader.split(' ')[1]
+   try {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET)
+      req.user = decoded
+      console.log(req.user)
+      next()
+   } catch (error) {
+      console.log(error)
+      res.status(401).json({ error: 'Invalid token' })
+   }
 }
 
-app.get("/want-to-read", authMiddleware, async (req, res) => {
-   const userId = req.user.userId
-   const books = await prisma.book.findMany({
-      where: {userId: userId },
-   });
-   res.json(books);
-});
+app.get('/want-to-read', authMiddleware, async (req, res) => {
+   const { userId } = req.user
+
+   const wantList = await prisma.bookList.findMany({
+      where: {
+         userId: userId,
+         listType: 'WANT',
+      },
+      include: {
+         book: true,
+      },
+   })
+
+   res.json(wantList)
+})
+
+app.post('/want-to-read', authMiddleware, async (req, res) => {
+   const { userId } = req.user
+   const { title, author } = req.body
+
+   if (!title || typeof title !== 'string' || title.trim() === '') {
+      return res.status(400).json({
+         error: 'Title is required',
+      })
+   }
+
+   if (!author || typeof author !== 'string' || author.trim() === '') {
+      return res.status(400).json({
+         error: 'Author is required',
+      })
+   }
+
+   // If book exists
+   let book = await prisma.book.findFirst({
+      where: { title, author },
+   })
+
+   // If book doesn't exist
+   if (!book) {
+      book = await prisma.book.create({
+         data: {
+            author,
+            title,
+         },
+      })
+   }
+
+   try {
+    
+      const entry = await prisma.bookList.create({
+         data: {
+            userId,
+            bookId: book.id,
+            listType: 'WANT',
+         },
+      })
+      res.status(201).json(entry)
+
+
+   } catch (error) {
+      console.log(error)
+      res.status(400).json({
+         error: 'Book already exists in want-to-read list',
+      })
+   }
+})
 
 app.listen(8000, () => {
-   console.log("server is now running on localhost:8000");
-});
+   console.log('server is now running on localhost:8000')
+})
