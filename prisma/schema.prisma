@@ -14,21 +14,53 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Book {
-  id     Int    @id @default(autoincrement())
-  title  String
-  author String
-
-  //foreign key
-  userId Int
-
-  //relation to user
-  user User @relation(fields: [userId], references: [id])
+//indicated what kind of list the book belongs to
+enum ListType {
+  WANT
+  READING
+  FINISHED
 }
 
 model User {
-  id       Int    @id @default(autoincrement())
-  email    String @unique
-  password String
-  books    Book[]
+  id        Int        @id @default(autoincrement())
+  email     String     @unique
+  password  String
+  bookLists BookList[]
 }
+
+model Book {
+  id     Int      @id @default(autoincrement())
+  title  String
+  author String
+  review String? //can be null, only added in the condition that the book is in a finished booklist
+  rating Decimal? // same as review
+
+  //TODO: need to add a function to enforce that they can only be added if the list it is in is finished in server.js
+
+  //since this book can only belong to one list for that specific user, 
+  //there can't be a case where a single book can be in 2 different lists at the same time for the same user,
+  //so adding the review and rating for 1 entry like this is safe
+
+  //relation to user
+  bookLists BookList[]
+}
+
+//weak entity type
+//can only exist if there is at least one book and user that the booklist can belong to
+model BookList {
+  //foriegn key
+  userId   Int
+  bookId   Int
+  listType ListType
+
+  user User @relation(fields: [userId], references: [id])
+  book Book @relation(fields: [bookId], references: [id])
+
+  //indicates that the combination of userId and bookId are the primary key
+  @@id([userId, bookId])
+}
+
+//now both user and book tracks what booklist they are a part of
+//user to booklist 1:M
+//book to booklist 1:M
+//user to book M:N
