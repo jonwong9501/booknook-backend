@@ -133,6 +133,40 @@ app.post('/want-to-read', authMiddleware, async (req, res) => {
    }
 })
 
+app.delete('/booklist/:bookId', authMiddleware, async (req, res) => {
+  const bookId = Number(req.params.bookId)
+  const userId = req.user.userId
+
+  try {
+    const existingBook = await prisma.bookList.findUnique({ 
+      where: {
+         //this is using a composite key the identify what book from which user
+         userId_bookId: {
+            userId,
+            bookId,
+         }
+      }
+      })
+    if (!existingBook) {
+      return res.status(404).json({ error: 'Book not found or not your book.' })
+    }
+
+    //Deletes the booklist
+    await prisma.bookList.delete({
+      where: {
+         userId_bookId: {
+            userId,
+            bookId,
+         }
+      }
+    })
+
+    res.status(204).send()
+  } catch (error) {
+    res.status(404).json({ error: 'Something went wrong' })
+  }
+})
+
 app.listen(8000, () => {
    console.log('server is now running on localhost:8000')
 })
