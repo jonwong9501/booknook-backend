@@ -29,17 +29,9 @@ model User {
 }
 
 model Book {
-  id     Int      @id @default(autoincrement())
+  id     Int    @id @default(autoincrement())
   title  String
   author String
-  review String? //can be null, only added in the condition that the book is in a finished booklist
-  rating Decimal? // same as review
-
-  //TODO: need to add a function to enforce that they can only be added if the list it is in is finished in server.js
-
-  //since this book can only belong to one list for that specific user, 
-  //there can't be a case where a single book can be in 2 different lists at the same time for the same user,
-  //so adding the review and rating for 1 entry like this is safe
 
   //relation to user
   bookLists BookList[]
@@ -52,6 +44,15 @@ model BookList {
   userId   Int
   bookId   Int
   listType ListType
+
+  review String? //can be null, only added in the condition that the book is in a finished booklist
+  rating Decimal? // same as review
+
+  //TODO: need to add a function to enforce that they can only be added if the list it is in is finished in server.js
+
+  //since this book can only belong to one list for that specific user, 
+  //there can't be a case where a single book can be in 2 different lists at the same time for the same user,
+  //so adding the review and rating for 1 entry like this is safe
 
   user User @relation(fields: [userId], references: [id])
   book Book @relation(fields: [bookId], references: [id])
