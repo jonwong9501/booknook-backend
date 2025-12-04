@@ -23,15 +23,15 @@ enum ListType {
 
 model User {
   id        Int        @id @default(autoincrement())
-  email     String     @unique
-  password  String
+  email     String     @unique @db.VarChar(20)
+  password  String //TODO: if we want we can enforce password requirements
   bookLists BookList[]
 }
 
 model Book {
   id     Int    @id @default(autoincrement())
-  title  String
-  author String
+  title  String @db.VarChar(50)
+  author String @db.VarChar(35)
 
   //relation to user
   bookLists BookList[]
@@ -45,12 +45,15 @@ model BookList {
   bookId   Int
   listType ListType
 
-  review String? //can be null, only added in the condition that the book is in a finished booklist
-  rating Decimal? // same as review
+  //these can be null, only added in the condition that the book is in a finished booklist
+
+  //TODO: add validation for this when post for FINISHED is added
+  review String?  @db.VarChar(800) //max 800 characters for review
+  rating Decimal? @db.Decimal(precision: 3, scale: 1)
 
   //TODO: need to add a function to enforce that they can only be added if the list it is in is finished in server.js
 
-  //since this book can only belong to one list for that specific user, 
+  //since a book can only belong to one list for that specific user, 
   //there can't be a case where a single book can be in 2 different lists at the same time for the same user,
   //so adding the review and rating for 1 entry like this is safe
 

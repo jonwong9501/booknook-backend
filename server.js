@@ -18,6 +18,12 @@ app.get('/', (req, res) => {
 app.post('/register', async (req, res) => {
    const { email, password } = req.body
 
+   //makes sure varchar20 is validated
+   if (email.length > 20) {
+      return res
+         .status(400)
+         .json({ error: 'Email cannot exceed 20 characters' })
+   }
    const existingUser = await prisma.user.findUnique({
       where: { email },
    })
@@ -69,6 +75,20 @@ function authMiddleware(req, res, next) {
 app.get('/want-to-read', authMiddleware, async (req, res) => {
    const { userId } = req.user
 
+   //validating that title length is less than 50
+   if (title.length > 50) {
+      return res
+         .status(400)
+         .json({ error: 'Title must be less than 50 characters' })
+   }
+
+   //validating that author length is less than 35
+   if (author.length > 35) {
+      return res
+         .status(400)
+         .json({ error: 'Author must be less than 35 characters' })
+   }
+
    const wantList = await prisma.bookList.findMany({
       where: {
          userId: userId,
@@ -114,7 +134,6 @@ app.post('/want-to-read', authMiddleware, async (req, res) => {
    }
 
    try {
-    
       const entry = await prisma.bookList.create({
          data: {
             userId,
@@ -123,8 +142,6 @@ app.post('/want-to-read', authMiddleware, async (req, res) => {
          },
       })
       res.status(201).json(entry)
-
-
    } catch (error) {
       console.log(error)
       res.status(400).json({
@@ -134,37 +151,39 @@ app.post('/want-to-read', authMiddleware, async (req, res) => {
 })
 
 app.delete('/booklist/:bookId', authMiddleware, async (req, res) => {
-  const bookId = Number(req.params.bookId)
-  const userId = req.user.userId
+   const bookId = Number(req.params.bookId)
+   const userId = req.user.userId
 
-  try {
-    const existingBook = await prisma.bookList.findUnique({ 
-      where: {
-         //this is using a composite key the identify what book from which user
-         userId_bookId: {
-            userId,
-            bookId,
-         }
-      }
+   try {
+      const existingBook = await prisma.bookList.findUnique({
+         where: {
+            //this is using a composite key the identify what book from which user
+            userId_bookId: {
+               userId,
+               bookId,
+            },
+         },
       })
-    if (!existingBook) {
-      return res.status(404).json({ error: 'Book not found or not your book.' })
-    }
-
-    //Deletes the booklist
-    await prisma.bookList.delete({
-      where: {
-         userId_bookId: {
-            userId,
-            bookId,
-         }
+      if (!existingBook) {
+         return res
+            .status(404)
+            .json({ error: 'Book not found or not your book.' })
       }
-    })
 
-    res.status(204).send()
-  } catch (error) {
-    res.status(404).json({ error: 'Something went wrong' })
-  }
+      //Deletes the booklist
+      await prisma.bookList.delete({
+         where: {
+            userId_bookId: {
+               userId,
+               bookId,
+            },
+         },
+      })
+
+      res.status(204).send()
+   } catch (error) {
+      res.status(404).json({ error: 'Something went wrong' })
+   }
 })
 
 app.listen(8000, () => {
