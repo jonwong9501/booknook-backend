@@ -150,6 +150,71 @@ app.post('/want-to-read', authMiddleware, async (req, res) => {
    }
 })
 
+//GET endpoint so users can access finished-reading list
+app.get('/finished-reading', authMiddleware, async (req, res) => {
+   const { userId } = req.user
+
+   const finishedList = await prisma.bookList.findMany({
+      where: { userId: userId, listType: 'FINISHED' },
+      include: {
+         book: true,
+      },
+   })
+
+   res.json(finishedList)
+})
+
+//POST endpoint so users can add to the finished-reading list
+app.post('/finished-reading', authMiddleware, async (req, res) => {
+   const { title, author } = req.body
+   const { userId } = req.user
+
+   //checks if title is valid
+   if (!title || typeof title !== 'string' || title.trim() === '') {
+      return res.status(400).json({
+         error: 'Title is required',
+      })
+   }
+
+   //checks if author is valid
+   if (!author || typeof author !== 'string' || author.trim() === '') {
+      return res.status(400).json({
+         error: 'Author is required',
+      })
+   }
+
+   //checks if book exists in list
+   let book = await prisma.book.findFirst({
+      where: { title, author },
+   })
+
+   //adds book to list if it's not currently in the list
+   if (!book) {
+      book = await prisma.book.create({
+         data: {
+            author,
+            title,
+         },
+      })
+   }
+
+   try {
+      const entry = await prisma.bookList.create({
+         data: {
+            userId,
+            bookId: book.id,
+            listType: 'FINISHED',
+         },
+      })
+      res.status(201).json(entry)
+   } catch (error) {
+      console.log(error)
+      res.status(400).json({
+         error: 'This book already exists in one of your reading lists',
+      })
+   }
+})
+
 app.delete('/booklist/:bookId', authMiddleware, async (req, res) => {
    const bookId = Number(req.params.bookId)
    const userId = req.user.userId
