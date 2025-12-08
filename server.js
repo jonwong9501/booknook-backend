@@ -251,41 +251,94 @@ app.delete('/booklist/:bookId', authMiddleware, async (req, res) => {
    }
 })
 
+app.patch(
+   '/finished-reading/:bookId/review',
+   authMiddleware,
+   async (req, res) => {
+      const bookId = Number(req.params.bookId)
+      const userId = req.user.userId
+      const { review, rating } = req.body
+
+      const entry = await prisma.bookList.findUnique({
+         where: {
+            userId_bookId: { userId, bookId },
+         },
+      })
+
+      if (!entry || entry.listType !== 'FINISHED') {
+         return res.status(400).json({
+            error: 'You can only review finished books.',
+         })
+      }
+
+      try {
+         //check if rating is valid
+         if (rating !== undefined) {
+            const num = Number(rating)
+            if (isNaN(num) || num > 5 || num < 0) {
+               res.status(400).json({ error: 'Rating must be between 0 and 5' })
+            }
+         }
+
+         //check if review is valid
+         if (typeof review === 'string' && review.length > 800) {
+            res.status(400).json({
+               error: 'Review cannot be longer than 800 characters.',
+            })
+         }
+
+         //update review and rating
+         const updatedBook = await prisma.bookList.update({
+            where: {
+               userId_bookId: { userId, bookId },
+            },
+            data: {
+               review,
+               rating,
+            },
+         })
+         res.json(updatedBook)
+      } catch (error) {
+         console.log(error)
+         res.status(400).json({ error: 'Book not found in list.' })
+      }
+   }
+)
+
 app.listen(8000, () => {
+   console.log('server is now running on localhost:8000')
+})
 
-   console.log("server is now running on localhost:8000");
-});
+//create a currently reading book
+app.post('/currently-reading', authMiddleware, async (req, res) => {
+   const userId = req.user.userId
+   const { title, author } = req.body
 
-//create a currently reading book 
-app.post("/currently-reading", authMiddleware,async(req,res)=>{
-  const userId = req.user.userId;
-  const {title, author} = req.body;
-
-  try{
-    const book = await prisma.books.create({
-      data:{
-        title,
-        author,
-        userId: userId,
-      },
-    });
-    res.json(book);
-  }catch(error){
-    res.status(500).json({error:"Error creating currently reading book"});
-  }
-});
+   try {
+      const book = await prisma.books.create({
+         data: {
+            title,
+            author,
+            userId: userId,
+         },
+      })
+      res.json(book)
+   } catch (error) {
+      res.status(500).json({ error: 'Error creating currently reading book' })
+   }
+})
 
 //Get all currently reading books
 
-app.get("/currently-reading", authMiddleware,async(req,res)=>{
-  const userId =req.user.userId;
+app.get('/currently-reading', authMiddleware, async (req, res) => {
+   const userId = req.user.userId
 
-  try{
-    const books = await prisma.books.findMany({
-      where: {userId: userId},
-    });
-    res.json(books);
-  }catch(error){
-    res.status(500).json({error: "Error getting currently reading books"});
-  }
-});
+   try {
+      const books = await prisma.books.findMany({
+         where: { userId: userId },
+      })
+      res.json(books)
+   } catch (error) {
+      res.status(500).json({ error: 'Error getting currently reading books' })
+   }
+})
