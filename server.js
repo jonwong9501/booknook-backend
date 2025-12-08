@@ -328,48 +328,68 @@ app.listen(8000, () => {
 
 //create a currently reading book
 app.post('/currently-reading', authMiddleware, async (req, res) => {
-   const userId = req.user.userId
+   const { userId } = req.user
    const { title, author } = req.body
 
-   // checks if title length is less than 50
+   // validate title
+   if (!title || typeof title !== 'string' || title.trim() === '') {
+      return res.status(400).json({ error: 'Title is required' })
+   }
    if (title.length > 50) {
-      return res
-         .status(400)
-         .json({ error: 'Title must be less than 50 characters' })
+      return res.status(400).json({ error: 'Title must be less than 50 characters' })
    }
 
-   // checks if author length is less than 35
+   // validate author
+   if (!author || typeof author !== 'string' || author.trim() === '') {
+      return res.status(400).json({ error: 'Author is required' })
+   }
    if (author.length > 35) {
-      return res
-         .status(400)
-         .json({ error: 'Author must be less than 35 characters' })
+      return res.status(400).json({ error: 'Author must be less than 35 characters' })
+   }
+
+   // check if book already exists
+   let book = await prisma.book.findFirst({
+      where: { title, author },
+   })
+
+   // create the book if not found
+   if (!book) {
+      book = await prisma.book.create({
+         data: { title, author },
+      })
    }
 
    try {
-      const book = await prisma.books.create({
+      const entry = await prisma.bookList.create({
          data: {
-            title,
-            author,
-            userId: userId,
+            userId,
+            bookId: book.id,
+            listType: 'READING',
          },
       })
-      res.json(book)
+
+      res.status(201).json(entry)
    } catch (error) {
-      res.status(500).json({ error: 'Error creating currently reading book' })
+      console.log(error)
+      res.status(400).json({
+         error: 'Book already exists in currently reading list',
+      })
    }
 })
 
-//Get all currently reading books
 
 app.get('/currently-reading', authMiddleware, async (req, res) => {
-   const userId = req.user.userId
+   const { userId } = req.user
 
-   try {
-      const books = await prisma.bookList.findMany({
-         where: { userId: userId },
-      })
-      res.json(books)
-   } catch (error) {
-      res.status(500).json({ error: 'Error getting currently reading books' })
-   }
+   const readingList = await prisma.bookList.findMany({
+      where: {
+         userId: userId,
+         listType: 'READING',
+      },
+      include: {
+         book: true,
+      },
+   })
+
+   res.json(readingList)
 })
