@@ -76,3 +76,37 @@ app.get("/want-to-read", authMiddleware, async (req, res) => {
 app.listen(8000, () => {
    console.log("server is now running on localhost:8000");
 });
+
+//create a currently reading book 
+app.post("/currently-reading", authMiddleware,async(req,res)=>{
+  const userId = req.user.userId;
+  const {title, author} = req.body;
+
+  try{
+    const book = await prisma.books.create({
+      data:{
+        title,
+        author,
+        userId: userId,
+      },
+    });
+    res.json(book);
+  }catch(error){
+    res.status(500).json({error:"Error creating currently reading book"});
+  }
+});
+
+//Get all currently reading books
+
+app.get("/currently-reading", authMiddleware,async(req,res)=>{
+  const userId =req.user.userId;
+
+  try{
+    const books = await prisma.books.findMany({
+      where: {userId: userId},
+    });
+    res.json(books);
+  }catch(error){
+    res.status(500).json({error: "Error getting currently reading books"});
+  }
+});
