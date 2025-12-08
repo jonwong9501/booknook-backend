@@ -39,6 +39,7 @@ app.post('/register', async (req, res) => {
    })
    res.json(user)
 })
+
 //login post function so that users who have already registered can login
 app.post('/login', async (req, res) => {
    const { email, password } = req.body
@@ -55,6 +56,7 @@ app.post('/login', async (req, res) => {
    })
    res.json({ token })
 })
+
 //main authentication to verify tokens
 function authMiddleware(req, res, next) {
    const authHeader = req.headers.authorization
@@ -75,20 +77,6 @@ function authMiddleware(req, res, next) {
 app.get('/want-to-read', authMiddleware, async (req, res) => {
    const { userId } = req.user
 
-   //validating that title length is less than 50
-   if (title.length > 50) {
-      return res
-         .status(400)
-         .json({ error: 'Title must be less than 50 characters' })
-   }
-
-   //validating that author length is less than 35
-   if (author.length > 35) {
-      return res
-         .status(400)
-         .json({ error: 'Author must be less than 35 characters' })
-   }
-
    const wantList = await prisma.bookList.findMany({
       where: {
          userId: userId,
@@ -106,16 +94,28 @@ app.post('/want-to-read', authMiddleware, async (req, res) => {
    const { userId } = req.user
    const { title, author } = req.body
 
+   // Validating title exists, be a string, and not empty
    if (!title || typeof title !== 'string' || title.trim() === '') {
-      return res.status(400).json({
-         error: 'Title is required',
-      })
+      return res.status(400).json({ error: 'Title is required' })
    }
 
+   // Validating title length is less than 50
+   if (title.length > 50) {
+      return res
+         .status(400)
+         .json({ error: 'Title must be less than 50 characters ' })
+   }
+
+   // Validating author exists, be a string, and not empty
    if (!author || typeof author !== 'string' || author.trim() === '') {
-      return res.status(400).json({
-         error: 'Author is required',
-      })
+      return res.status(400).json({ error: 'Author is required' })
+   }
+
+   // Validating author length is less than 35
+   if (author.length > 35) {
+      return res
+         .status(400)
+         .json({ error: 'Author must be less than 35 characters' })
    }
 
    // If book exists
@@ -123,7 +123,7 @@ app.post('/want-to-read', authMiddleware, async (req, res) => {
       where: { title, author },
    })
 
-   // If book doesn't exist
+   // If book doesn't exist, create book
    if (!book) {
       book = await prisma.book.create({
          data: {
@@ -155,7 +155,10 @@ app.get('/finished-reading', authMiddleware, async (req, res) => {
    const { userId } = req.user
 
    const finishedList = await prisma.bookList.findMany({
-      where: { userId: userId, listType: 'FINISHED' },
+      where: {
+         userId: userId,
+         listType: 'FINISHED',
+      },
       include: {
          book: true,
       },
@@ -176,11 +179,25 @@ app.post('/finished-reading', authMiddleware, async (req, res) => {
       })
    }
 
+   //checks if title length is less than 50
+   if (title.length > 50) {
+      return res
+         .status(400)
+         .json({ error: 'Title must be less than 50 characters ' })
+   }
+
    //checks if author is valid
    if (!author || typeof author !== 'string' || author.trim() === '') {
       return res.status(400).json({
          error: 'Author is required',
       })
+   }
+
+   //checks author length is less than 35
+   if (author.length > 35) {
+      return res
+         .status(400)
+         .json({ error: 'Author must be less than 35 characters' })
    }
 
    //checks if book exists in list
@@ -314,6 +331,20 @@ app.post('/currently-reading', authMiddleware, async (req, res) => {
    const userId = req.user.userId
    const { title, author } = req.body
 
+   // checks if title length is less than 50
+   if (title.length > 50) {
+      return res
+         .status(400)
+         .json({ error: 'Title must be less than 50 characters' })
+   }
+
+   // checks if author length is less than 35
+   if (author.length > 35) {
+      return res
+         .status(400)
+         .json({ error: 'Author must be less than 35 characters' })
+   }
+
    try {
       const book = await prisma.books.create({
          data: {
@@ -334,7 +365,7 @@ app.get('/currently-reading', authMiddleware, async (req, res) => {
    const userId = req.user.userId
 
    try {
-      const books = await prisma.books.findMany({
+      const books = await prisma.bookList.findMany({
          where: { userId: userId },
       })
       res.json(books)
