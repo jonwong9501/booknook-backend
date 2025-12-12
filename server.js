@@ -6,11 +6,16 @@ import dotenv from 'dotenv'
 import { PrismaClient } from './generated/prisma/client.js'
 
 dotenv.config()
-
 const app = express()
 const prisma = new PrismaClient()
 app.use(express.json())
-
+app.use(
+  cors({
+    origin: 'http://localhost:5173',
+    methods: ['GET', 'POST', 'PUT', 'DELETE'],
+    credentials: true,
+  })
+)
 app.get('/', (req, res) => {
    res.send('first web server endpoint')
 })
@@ -322,10 +327,6 @@ app.patch(
    }
 )
 
-app.listen(8000, () => {
-   console.log('server is now running on localhost:8000')
-})
-
 //create a currently reading book
 app.post('/currently-reading', authMiddleware, async (req, res) => {
    const { userId } = req.user
@@ -392,4 +393,8 @@ app.get('/currently-reading', authMiddleware, async (req, res) => {
    })
 
    res.json(readingList)
+})
+
+app.listen(8000, () => {
+   console.log('server is now running on localhost:8000')
 })
