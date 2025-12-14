@@ -10,11 +10,11 @@ const app = express()
 const prisma = new PrismaClient()
 app.use(express.json())
 app.use(
-  cors({
-    origin: 'http://localhost:5173',
-    methods: ['GET', 'POST', 'PUT', 'DELETE'],
-    credentials: true,
-  })
+   cors({
+      origin: 'http://localhost:5173',
+      methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
+      credentials: true,
+   })
 )
 app.get('/', (req, res) => {
    res.send('first web server endpoint')
@@ -154,6 +154,36 @@ app.post('/want-to-read', authMiddleware, async (req, res) => {
       })
    }
 })
+
+//GET endpoint to retrieve one book by bookID
+app.get('/books/:bookId', authMiddleware, async (req, res) => {
+   const bookId = Number(req.params.bookId)
+   const { userId } = req.user
+
+   const book = await prisma.book.findUnique({
+      where: {
+         id: bookId,
+      },
+   })
+
+   res.json(book)
+})
+
+//GET endpoint to retrieve one book by bookID
+app.get('/booklist/:bookId', authMiddleware, async (req, res) => {
+   const bookId = Number(req.params.bookId)
+   const { userId } = req.usergit
+
+   const bookListing = await prisma.bookList.findMany({
+      where: {
+         userId: userId,
+         bookId: bookId
+      },
+   })
+
+   res.json(bookListing)
+})
+
 
 //GET endpoint so users can access finished-reading list
 app.get('/finished-reading', authMiddleware, async (req, res) => {
@@ -337,7 +367,9 @@ app.post('/currently-reading', authMiddleware, async (req, res) => {
       return res.status(400).json({ error: 'Title is required' })
    }
    if (title.length > 50) {
-      return res.status(400).json({ error: 'Title must be less than 50 characters' })
+      return res
+         .status(400)
+         .json({ error: 'Title must be less than 50 characters' })
    }
 
    // validate author
@@ -345,7 +377,9 @@ app.post('/currently-reading', authMiddleware, async (req, res) => {
       return res.status(400).json({ error: 'Author is required' })
    }
    if (author.length > 35) {
-      return res.status(400).json({ error: 'Author must be less than 35 characters' })
+      return res
+         .status(400)
+         .json({ error: 'Author must be less than 35 characters' })
    }
 
    // check if book already exists
@@ -377,7 +411,6 @@ app.post('/currently-reading', authMiddleware, async (req, res) => {
       })
    }
 })
-
 
 app.get('/currently-reading', authMiddleware, async (req, res) => {
    const { userId } = req.user
