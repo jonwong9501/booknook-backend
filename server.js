@@ -177,13 +177,12 @@ app.get('/booklist/:bookId', authMiddleware, async (req, res) => {
    const bookListing = await prisma.bookList.findMany({
       where: {
          userId: userId,
-         bookId: bookId
+         bookId: bookId,
       },
    })
 
    res.json(bookListing)
 })
-
 
 //GET endpoint so users can access finished-reading list
 app.get('/finished-reading', authMiddleware, async (req, res) => {
@@ -300,6 +299,49 @@ app.delete('/booklist/:bookId', authMiddleware, async (req, res) => {
       res.status(204).send()
    } catch (error) {
       res.status(404).json({ error: 'Something went wrong' })
+   }
+})
+
+app.patch('/booklist/:bookId', authMiddleware, async (req, res) => {
+   const bookId = Number(req.params.bookId)
+   const { userId } = req.user
+   const { listType } = req.body
+
+   // listtype must be of the three types
+   if (
+      listType !== 'WANT' &&
+      listType !== 'READING' &&
+      listType !== 'FINISHED'
+   ) {
+      return res.status(400).json({ error: 'Invalid listType' })
+   }
+
+
+   try {
+      const updated = await prisma.bookList.update({
+         where: {
+            // the same composite key to identify book with user
+            userId_bookId: {
+               userId,
+               bookId,
+            },
+         },
+         data: {
+            listType,
+         },
+         include: {
+            book: true,
+         },
+      })
+      // updates the book with same data, changing listType
+      res.json({
+         id: updated.book.id,
+         title: updated.book.title,
+         author: updated.book.author,
+         listType: updated.listType,
+      })
+   } catch (error) {
+      res.status(400).json({ error: 'Unable to update book list' })
    }
 })
 
